@@ -74,14 +74,16 @@ class Kuramoto:
         dxdt = self.natfreqs + coupling * interactions.sum(axis=0)
         return dxdt
 
+    def _normalized_coupling(self, adj_mat):
+        """Coupling strength of each node, k / M_i (M_i: number of incoming interactions)"""
+        n_interactions = (adj_mat != 0).sum(axis=0)
+        return self.coupling / n_interactions
+
     def integrate(self, angles_vec, adj_mat):
         """Updates all states by integrating state of all nodes"""
         # Coupling term (k / Mj) is constant in the integrated time window.
         # Compute it only once here and pass it to the derivative function
-        n_interactions = (adj_mat != 0).sum(axis=0)  # number of incoming interactions
-        coupling = (
-            self.coupling / n_interactions
-        )  # normalize coupling by number of interactions
+        coupling = self._normalized_coupling(adj_mat)
 
         t = np.linspace(0, self.T, int(self.T / self.dt))
         timeseries = odeint(self.derivative, angles_vec, t, args=(adj_mat, coupling))
@@ -122,13 +124,15 @@ class Kuramoto:
         _, n_steps = act_mat.shape
 
         # Compute derivative for all nodes for all time steps
+        # with the same coupling as in the integration
+        coupling = self._normalized_coupling(adj_mat)
         dxdt = np.zeros_like(act_mat)
         for time in range(n_steps):
             dxdt[:, time] = self.derivative(
                 angles_vec=act_mat[:, time],
                 t=None,
                 adj_mat=adj_mat,
-                coupling=self.coupling,
+                coupling=coupling,
             )
 
         # Integrate all nodes over the time window T
