@@ -42,3 +42,15 @@ def test_mean_frequency_constant_activity():
     act_mat = np.ones((n_nodes, 10))
     meanfreq = kuramoto.mean_frequency(act_mat, adj_mat)
     assert not np.allclose(meanfreq, 0)
+
+
+def test_mean_frequency_matches_phase_advance():
+    """Test that mean_frequency agrees with the phases of the simulation."""
+    n_nodes = 10
+    natfreqs = np.linspace(4, 6, n_nodes)
+    kuramoto = Kuramoto(coupling=3, dt=0.01, T=10, natfreqs=natfreqs)
+    adj_mat = np.ones((n_nodes, n_nodes)) - np.eye(n_nodes)
+    act_mat = kuramoto.run(adj_mat, angles_vec=np.linspace(0, np.pi, n_nodes))
+    meanfreq = kuramoto.mean_frequency(act_mat, adj_mat)
+    phase_advance = (act_mat[:, -1] - act_mat[:, 0]) / kuramoto.T
+    assert np.allclose(meanfreq, phase_advance, atol=0.01)
